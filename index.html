@@ -1,26 +1,131 @@
-<button onclick="registerFingerprint()">Enable Fingerprint</button>
-<button onclick="loginWithFingerprint()">Login with Fingerprint</button>
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fingerprint Login - POS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body{
+            font-family: Arial;
+            text-align:center;
+            margin-top:80px;
+            background:#f4f6f9;
+        }
+        button{
+            padding:12px 20px;
+            margin:10px;
+            font-size:16px;
+            cursor:pointer;
+            border:none;
+            border-radius:6px;
+        }
+        .register{
+            background:#2ecc71;
+            color:white;
+        }
+        .login{
+            background:#3498db;
+            color:white;
+        }
+        #result{
+            margin-top:20px;
+            font-weight:bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>POS Fingerprint Login</h2>
+
+    <button class="register" onclick="registerFingerprint()">
+        Enable Fingerprint
+    </button>
+
+    <button class="login" onclick="loginWithFingerprint()">
+        Login with Fingerprint
+    </button>
+
+    <div id="result"></div>
 
 <script>
-async function registerFingerprint() {
-    const publicKey = {
-        challenge: new Uint8Array(32),
-        rp: { name: "My POS System" },
-        user: {
-            id: new Uint8Array(16),
-            name: "user@example.com",
-            displayName: "User"
-        },
-        pubKeyCredParams: [{ type: "public-key", alg: -7 }],
-        authenticatorSelection: {
-            authenticatorAttachment: "platform",
-            userVerification: "required"
-        },
-        timeout: 60000,
-        attestation: "direct"
-    };
 
-    const credential = await navigator.credentials.create({ publicKey });
-    console.log(credential);
+function bufferToBase64(buffer) {
+    return btoa(String.fromCharCode(...new Uint8Array(buffer)));
 }
+
+function base64ToBuffer(base64) {
+    return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+}
+
+async function registerFingerprint() {
+
+    try {
+
+        const publicKey = {
+            challenge: new Uint8Array(32),
+            rp: { name: "My POS System" },
+            user: {
+                id: new Uint8Array(16),
+                name: "user@example.com",
+                displayName: "POS User"
+            },
+            pubKeyCredParams: [
+                { type: "public-key", alg: -7 }
+            ],
+            authenticatorSelection: {
+                authenticatorAttachment: "platform",
+                userVerification: "required"
+            },
+            timeout: 60000,
+            attestation: "direct"
+        };
+
+        const credential = await navigator.credentials.create({ publicKey });
+
+        localStorage.setItem("credentialId",
+            bufferToBase64(credential.rawId));
+
+        document.getElementById("result").innerHTML =
+            "Fingerprint Registered Successfully ✅";
+
+    } catch (error) {
+        document.getElementById("result").innerHTML =
+            "Error: " + error;
+    }
+}
+
+async function loginWithFingerprint() {
+
+    try {
+
+        const credentialId = localStorage.getItem("credentialId");
+
+        if (!credentialId) {
+            alert("No fingerprint registered!");
+            return;
+        }
+
+        const publicKey = {
+            challenge: new Uint8Array(32),
+            allowCredentials: [{
+                type: "public-key",
+                id: base64ToBuffer(credentialId)
+            }],
+            userVerification: "required",
+            timeout: 60000
+        };
+
+        const assertion = await navigator.credentials.get({ publicKey });
+
+        document.getElementById("result").innerHTML =
+            "Login Successful 🎉";
+
+    } catch (error) {
+        document.getElementById("result").innerHTML =
+            "Login Failed ❌ " + error;
+    }
+}
+
 </script>
+
+</body>
+</html>
