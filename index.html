@@ -1,0 +1,26 @@
+<button onclick="registerFingerprint()">Enable Fingerprint</button>
+<button onclick="loginWithFingerprint()">Login with Fingerprint</button>
+
+<script>
+async function registerFingerprint() {
+    const publicKey = {
+        challenge: new Uint8Array(32),
+        rp: { name: "My POS System" },
+        user: {
+            id: new Uint8Array(16),
+            name: "user@example.com",
+            displayName: "User"
+        },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+        authenticatorSelection: {
+            authenticatorAttachment: "platform",
+            userVerification: "required"
+        },
+        timeout: 60000,
+        attestation: "direct"
+    };
+
+    const credential = await navigator.credentials.create({ publicKey });
+    console.log(credential);
+}
+</script>
